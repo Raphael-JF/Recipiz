@@ -4,12 +4,9 @@ export default function registerUserRoutes(fastify) {
   fastify.post('/auth/register', {
     config: { rateLimit: { max: 8, timeWindow: '10 minutes' } }
   }, async (request, reply) => {
-    const { username, email, password, code, action } = request.body ?? {}
-    if (!['start', 'finish'].includes(action)) {
-      return reply.code(400).send({ error: 'Requête invalide' })
-    }
+    const { username, password } = request.body ?? {}
     try {
-      const result = await broker('/register', { username, email, password, code, action })
+      const result = await broker('/register', { username, password })
       return reply.code(result.status).send(result.data)
     } catch {
       return reply.code(503).send({ error: 'Inscription indisponible' })

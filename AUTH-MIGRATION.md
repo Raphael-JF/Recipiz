@@ -8,4 +8,6 @@ Existing users are deliberately NOT auto-linked by username. Back up PostgreSQL,
 
 The unique UUID index prevents duplicate bindings. Keep legacy hashes until the migration is verified; they are not accepted by any login endpoint. New accounts get a PostgreSQL row on first authenticated request. Do not publish the backend port. The old dev-only seed still uses Argon2; local development now requires a trusted proxy and broker or a separately configured dev harness.
 
-Deployment requires the corresponding nixconfig changes. Test guest reads, unauthenticated writes (401), a wrong group (403), forged headers, cross-origin writes, a legacy username collision, login and logout, and registration with email verification. No production data is modified by this commit itself.
+Deployment requires the corresponding nixconfig changes. Test guest reads, unauthenticated writes (401), a wrong group (403), forged headers, cross-origin writes, a legacy username collision, login and logout, and registration using only username and password. No production data is modified by this commit itself.
+
+Public signup has no email field or email verification. The broker generates a unique non-deliverable address under recipiz.invalid for the directory only. Password recovery is manual; no mail-based reset or second-factor enrollment is available to these accounts. Keep public accounts out of email-based identity linking and privileged groups.
