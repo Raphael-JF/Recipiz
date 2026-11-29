@@ -9,9 +9,10 @@ const origin = new URL(process.env.RECIPIZ_FRONTEND_URL.startsWith('https://')
 export function broker(path, body) {
   return new Promise((resolve, reject) => {
     if (!socketPath) return reject(new Error('Account broker not configured'))
+    const payload = JSON.stringify(body)
     const req = http.request({
       socketPath, path, method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
       timeout: 15000
     }, res => {
       let data = ''
@@ -28,7 +29,7 @@ export function broker(path, body) {
     })
     req.on('timeout', () => req.destroy(new Error('Account broker timeout')))
     req.on('error', reject)
-    req.end(JSON.stringify(body))
+    req.end(payload)
   })
 }
 
@@ -54,6 +55,7 @@ export async function resolveUser(req, reply) {
 
   // LLDAP UUID (not the mutable username) is the account binding.
   const identity = await broker('/identity', { username })
+  if (identity.status === 403) return reply.code(403).send({ error: 'Accès interdit' })
   if (identity.status !== 200 || typeof identity.data.uuid !== 'string') {
     return reply.code(503).send({ error: 'Annuaire indisponible' })
   }
