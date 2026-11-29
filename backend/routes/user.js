@@ -18,7 +18,14 @@ export default function registerUserRoutes(fastify) {
   })
 
   fastify.get('/auth/logout', async (request, reply) => {
-    return reply.redirect(new URL('/logout', process.env.RECIPIZ_AUTH_PORTAL).href)
+    const url = new URL('/logout', process.env.RECIPIZ_AUTH_PORTAL)
+
+    url.searchParams.set(
+      'rd',
+      `https://${process.env.RECIPIZ_FRONTEND_URL}/`
+    )
+
+    return reply.redirect(url.href)
   })
 
   fastify.get('/auth/me', { preHandler: resolveUser }, async (request, reply) => {
