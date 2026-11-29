@@ -2,6 +2,12 @@ import { pool } from '../db/pool.js'
 import argon2 from 'argon2'
 import * as creation from '../db/creation.js'
 
+import * as oidc from 'openid-client'
+import {
+  getOidcConfig,
+  redirectUri
+} from '../auth/oidc.js'
+
 export default function registerUserRoutes(fastify) { 
 
   fastify.post('/auth/register', async (request, reply) => {
@@ -83,6 +89,81 @@ export default function registerUserRoutes(fastify) {
     }
 
     return reply.send(user)
+  })
+
+
+
+  fastify.get('/auth/login', async (request, reply) => {
+    const config = await getOidcConfig()
+
+    const verifier = oidc.randomPKCECodeVerifier()
+    const challenge =
+      await oidc.calculatePKCECodeChallenge(verifier)
+
+    const state = oidc.randomState()
+    const nonce = oidc.randomNonce()
+
+    request.session.oidc = {
+      verifier,
+      state,
+      nonce
+    }
+
+    const url = oidc.buildAuthorizationUrl(config, {
+      redirect_uri: redirectUri,
+      scope: 'openid profile email groups',
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+      state,
+      nonce
+    })
+
+    await request.session.save()
+
+    return reply.redirect(url.href)
+  })
+  fastify.get('/auth/callback', async (request, reply) => {
+    const pending = request.session.oidc
+
+    if (!pending) {
+      return reply.code(400).send({
+        error: 'Session OIDC absente'
+      })
+    }
+
+    delete request.session.oidc
+    await request.session.save()
+
+    try {
+      const config = await getOidcConfig()
+
+      const callback = new URL(redirectUri)
+      callback.search = new URL(
+        request.url,
+        'http://localhost'
+      ).search
+
+      const tokens = await oidc.authorizationCodeGrant(
+        config,
+        callback,
+        {
+          pkceCodeVerifier: pending.verifier,
+          expectedState: pending.state,
+          expectedNonce: pending.nonce,
+          idTokenExpected: true
+        }
+      )
+
+      return reply
+        .header('Cache-Control', 'no-store')
+        .send({
+          authenticated: true
+        })
+    } catch {
+      return reply.code(401).send({
+        error: 'Authentification OIDC échouée'
+      })
+    }
   })
 
 }
