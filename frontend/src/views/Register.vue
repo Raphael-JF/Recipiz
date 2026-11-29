@@ -1,106 +1,51 @@
 <template>
   <div id="form">
-    <UserForm
-      @submit="register"
-      :title="'Inscription'"
-      :buttonText="'S\'inscrire'"
-    />
-    <RouterLink
-      :to="{
-        path: '/login',
-        query: { redirect: $route.query.redirect }
-      }"
-      class="link"
-    >
-      J'ai déjà un compte
-    </RouterLink>
-
-    <div class="message"  >
-      <p> <b>Information</b></p>
-      <p>Pour votre sécurité, les mots de passe ne sont jamais stockés en clair dans la base de données.</p>
-    </div>
+    <form @submit.prevent="register">
+      <h1>Inscription</h1>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <label>Nom d'utilisateur<input v-model.trim="username" required autocomplete="username" :disabled="sent" minlength="3" maxlength="30" /></label>
+      <label>Adresse e-mail<input v-model.trim="email" type="email" required autocomplete="email" :disabled="sent" /></label>
+      <template v-if="sent">
+        <p>Un code de vérification a été envoyé à ton adresse e-mail.</p>
+        <label>Code<input v-model.trim="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" /></label>
+        <label>Mot de passe<input v-model="password" type="password" required autocomplete="new-password" minlength="12" maxlength="128" /></label>
+      </template>
+      <button :disabled="loading" type="submit">{{ sent ? "S'inscrire" : 'Envoyer le code' }}</button>
+      <button v-if="sent" type="button" @click="sent = false; code = ''; password = ''">Changer d'adresse</button>
+    </form>
+    <RouterLink :to="{ path: '/login', query: { redirect: $route.query.redirect } }">J'ai déjà un compte</RouterLink>
   </div>
 </template>
 
 <script>
-import axios from 'axios'
-import UserForm from '../components/UserForm.vue'
-
+import api from '../services/api'
 export default {
-  name: 'Register',
-
-  components : {
-    UserForm 
-  }, 
-
-  data() {
-    return {
-      username: '',
-      password: '',
-      error: '',
-      loading: false
-    }
-  },
-
+  data() { return { username: '', email: '', password: '', code: '', sent: false, loading: false, error: '' } },
   methods: {
-    async register({ username, password }) {
+    async register() {
       if (this.loading) return
-
       this.loading = true
       this.error = ''
-
       try {
-        await axios.post('/api/auth/register', {
-          username: username,
-          password: password
+        await api.post('/auth/register', {
+          action: this.sent ? 'finish' : 'start',
+          username: this.username, email: this.email,
+          ...(this.sent ? { password: this.password, code: this.code } : {})
         })
-
-        // ===== if the user was doing something that requires authentication this parts allow to get back to it
-        const redirect = this.$route.query.redirect
-        this.$router.push(
-          typeof redirect === 'string' &&
-          redirect.startsWith('/') &&
-          !redirect.startsWith('//')
-            ? redirect
-            : '/login'
-        // =================
-        )
+        if (this.sent) {
+          this.password = ''
+          this.$router.push({ path: '/login', query: { redirect: this.$route.query.redirect } })
+        } else this.sent = true
       } catch (err) {
-        if (err.response?.status === 409) {
-          this.error = 'Nom d’utilisateur déjà utilisé.'
-        } else {
-          this.error = 'Impossible de se connecter au serveur.'
-        }
-      } finally {
-        this.loading = false
-      }
-    },
+        this.error = err.response?.data?.error || 'Inscription indisponible.'
+      } finally { this.loading = false }
+    }
   }
 }
 </script>
 
 <style scoped>
-#form {
-  display: flex;
-  flex-direction: column;
-  gap : 1rem;
-  width : 100%;
-  align-self: center;
-  max-width: 380px;
-}
-
-
-
-.link {
-  text-align: center;
-}
-
-
-.message {
-  background-color: #f9f9f9;
-  border: 1px solid #ccc;
-  padding: 0rem 1rem;
-  border-radius: 5px;
-  margin-top: 1rem;
-}
+#form, form, label { display: flex; flex-direction: column; gap: .8rem; }
+#form { width: 100%; max-width: 380px; align-self: center; }
+input { width: 100%; box-sizing: border-box; padding: .7rem; border: 1px solid #888; border-radius: 5px; font: inherit; }
 </style>

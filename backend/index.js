@@ -1,6 +1,5 @@
 import Fastify from 'fastify'
-import cookie from '@fastify/cookie'
-import session from '@fastify/session'
+import { sameOrigin } from './auth/proxy.js'
 
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
@@ -10,26 +9,12 @@ import registerPutRoutes from './routes/put.js'
 import registerDeleteRoutes from './routes/delete.js'
 import registerUserRoutes from './routes/user.js'
 
-const fastify = Fastify({ logger: true })
-
-await fastify.register(cookie)
-
-await fastify.register(session, {
-  secret: process.env.SESSION_SECRET,
-  cookieName: 'recipiz.sid',
-  cookie: {
-    path: '/',
-    httpOnly: true,
-    secure: 'auto',
-    sameSite: 'lax',
-    maxAge: 60*1000 *60 // 1 h, en millisecondes
-  },
-  saveUninitialized: false,
-  rolling: true,
-})
+const fastify = Fastify({ logger: true, trustProxy: '127.0.0.1' })
+fastify.decorateRequest('user', null)
+fastify.addHook('onRequest', sameOrigin)
 
 fastify.register(cors, {
-    origin: process.env.RECIPIZ_FRONTEND_URL,
+    origin: 'https://' + process.env.RECIPIZ_FRONTEND_URL,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 })
 
@@ -46,7 +31,7 @@ registerPutRoutes(fastify)
 registerDeleteRoutes(fastify)
 registerUserRoutes(fastify)
 
-fastify.listen({ port: Number(process.env.RECIPIZ_BACKEND_PORT) }, err => {
+fastify.listen({ host: '127.0.0.1', port: Number(process.env.RECIPIZ_BACKEND_PORT) }, err => {
     if (err) {
         fastify.log.error(err)
         process.exit(1)

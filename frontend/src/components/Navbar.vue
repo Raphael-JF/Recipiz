@@ -257,14 +257,8 @@ export default {
       this.accountOpen = false
     },
 
-    async logout() {
-      try {
-        await api.get('/auth/logout')
-        this.auth.user_data = null
-        this.closeMenus()
-        await this.$router.push('/')
-      } catch (err) {
-      }
+    logout() {
+      window.location.assign('/api/auth/logout')
     }
   }
 }

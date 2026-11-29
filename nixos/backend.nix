@@ -56,12 +56,14 @@ in
       "recipiz-backend-install.service"
       "network-online.target"
       "postgresql.service"
+      "recipiz-init-database.service"
     ];
 
     requires = [
       "network-online.target"
       "recipiz-backend-install.service"
       "postgresql.service"
+      "recipiz-init-database.service"
     ];
 
     wantedBy = [
@@ -75,7 +77,7 @@ in
       RECIPIZ_BACKEND_PORT = toString cfg.backendPort;
       
       PGUSER = "recipiz";
-      PGNAME = "recipiz";
+      PGDATABASE = "recipiz";
       PGHOST = "/run/postgresql";
       PGPORT = toString 5432; #not TCP/IP but socket connection
     };
@@ -86,7 +88,6 @@ in
 
       WorkingDirectory = backendDir;
 
-      EnvironmentFile = config.sops.templates."recipiz-session-secret".path;
 
       ExecStart =
         "${pkgs.nodejs}/bin/node ${backendDir}/index.js";

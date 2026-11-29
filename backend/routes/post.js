@@ -8,7 +8,7 @@ export default function registerPostRoutes(fastify) {
   fastify.post('/recipes/new', 
               { preHandler: [utils.requireAuth] },
               utils.dbTransaction(async (req, reply, client) => {
-    await insertCompleteRecipe(client, req.session.userId, req.body); 
+    await insertCompleteRecipe(client, req.user.user_id, req.body); 
   }))
 
 }

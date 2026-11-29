@@ -32,7 +32,6 @@
             ./nixos/frontend.nix
             ./nixos/postgresql.nix
             ./nixos/users.nix
-            ./nixos/session_secret.nix
           ];
         };
 

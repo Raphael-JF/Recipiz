@@ -3,11 +3,11 @@
   <div v-else class="recipe-view">
     <section class="actions">
       <button id="back" class="secondary" @click="$router.push('/')">← Retour</button>
-      <button v-if="recipe.isOwner" class="secondary" @click=editRecipe>
+      <button v-if="canEdit" class="secondary" @click=editRecipe>
         <SquarePen :size="20" /> 
         <span>Modifier</span>
       </button>
-      <DeleteButton v-if="recipe.isOwner" @click="deleteRecipe" doText />
+      <DeleteButton v-if="canEdit" @click="deleteRecipe" doText />
     </section>
 
     <section>
@@ -47,6 +47,7 @@
 
 <script>
 import api from '../services/api'
+import { auth } from '../auth'
 import IngredientList from '../components/IngredientList.vue'
 import DeleteButton from '../components/DeleteButton.vue' 
 import { SquarePen } from 'lucide-vue-next'
@@ -61,6 +62,11 @@ export default {
     return {
       recipe: null,
       loading: true
+    }
+  },
+  computed: {
+    canEdit() {
+      return !!auth.user_data && (auth.user_data.isAdmin || auth.user_data.user_id === this.recipe?.owner_id)
     }
   },
   methods: {

@@ -11,7 +11,7 @@ export async function fetchUser() {
     const response = await api.get('/auth/me')
     auth.user_data = response.data
   } catch(err) {
-    if (err.response?.status === 401) {
+    if ([401, 403, 409].includes(err.response?.status)) {
       auth.user_data = null
     }
     else {

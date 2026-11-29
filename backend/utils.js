@@ -37,11 +37,4 @@ export function dbTransaction(behaviour) {
 }
 
 
-export async function requireAuth(req, reply) {
-  if (!req.session.userId) {
-    return reply.code(401).send({
-      error: 'Authentification requise'
-    });
-  }
-}
-
+export { resolveUser as requireAuth } from './auth/proxy.js'
