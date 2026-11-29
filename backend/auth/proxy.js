@@ -2,9 +2,11 @@ import http from 'node:http'
 import { pool } from '../db/pool.js'
 
 const socketPath = process.env.RECIPIZ_REGISTRATION_SOCKET
-const origin = new URL(process.env.RECIPIZ_FRONTEND_URL.startsWith('https://')
-  ? process.env.RECIPIZ_FRONTEND_URL
-  : 'https://' + process.env.RECIPIZ_FRONTEND_URL).origin
+export const origin = new URL(
+  /^https?:\/\//.test(process.env.RECIPIZ_FRONTEND_URL)
+    ? process.env.RECIPIZ_FRONTEND_URL
+    : 'https://' + process.env.RECIPIZ_FRONTEND_URL
+).origin
 
 export function broker(path, body) {
   return new Promise((resolve, reject) => {

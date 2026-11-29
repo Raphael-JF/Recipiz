@@ -1,5 +1,5 @@
 import Fastify from 'fastify'
-import { sameOrigin } from './auth/proxy.js'
+import { sameOrigin, origin } from './auth/proxy.js'
 
 import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
@@ -14,7 +14,7 @@ fastify.decorateRequest('user', null)
 fastify.addHook('onRequest', sameOrigin)
 
 fastify.register(cors, {
-    origin: 'https://' + process.env.RECIPIZ_FRONTEND_URL,
+    origin,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 })
 

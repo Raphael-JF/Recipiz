@@ -1,4 +1,4 @@
-import { broker, resolveUser, safeRedirect } from '../auth/proxy.js'
+import { broker, resolveUser, safeRedirect, origin } from '../auth/proxy.js'
 
 export default function registerUserRoutes(fastify) {
   fastify.post('/auth/register', {
@@ -22,7 +22,7 @@ export default function registerUserRoutes(fastify) {
 
     url.searchParams.set(
       'rd',
-      `https://${process.env.RECIPIZ_FRONTEND_URL}/`
+      origin + '/'
     )
 
     return reply.redirect(url.href)
