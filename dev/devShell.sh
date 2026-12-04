@@ -39,11 +39,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Install dependencies if missing
+# Install npm dependencies
 for dir in backend frontend; do
-  if [ ! -d "$root/$dir/node_modules" ]; then
-    (cd "$root/$dir" && npm ci)
-  fi
+  echo "Installing $dir dependencies..."
+  (cd "$root/$dir" && npm install)
 done
 
 # Initialize PostgreSQL
