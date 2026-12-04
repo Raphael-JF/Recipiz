@@ -24,13 +24,25 @@ export async function resolveUser(req, reply) {
   }
 
   try {
-    const result = await pool.query(`
-      INSERT INTO users (username, ldap_uuid)
-      VALUES ($1, $2)
-      ON CONFLICT (ldap_uuid)
-      DO UPDATE SET username = EXCLUDED.username
-      RETURNING user_id, username
-    `, [username, uuid])
+    let result = await pool.query(`
+      SELECT user_id, username
+      FROM users
+      WHERE ldap_uuid = $1
+    `, [uuid])
+
+    if (result.rowCount === 0) {
+      await pool.query(`
+        INSERT INTO users (username, ldap_uuid)
+        VALUES ($1, $2)
+        ON CONFLICT (ldap_uuid) DO NOTHING
+      `, [username, uuid])
+
+      result = await pool.query(`
+        SELECT user_id, username
+        FROM users
+        WHERE ldap_uuid = $1
+      `, [uuid])
+    }
 
     req.user = {
       ...result.rows[0],
