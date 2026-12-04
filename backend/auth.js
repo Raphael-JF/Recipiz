@@ -11,6 +11,12 @@ export async function resolveUser(req, reply) {
   // Anonymous visitor
   if (!username) return
 
+  if (!groups.includes('admins') && !groups.includes('recipiz')) {
+    return reply.code(403).send({
+      error: 'Access denied'
+    })
+  }
+
   if (!uuid) {
     return reply.code(503).send({
       error: 'Missing identity UUID'

@@ -138,7 +138,7 @@ async function getRecipeTags(client, recipeId) {
   return res.rows;
 }
 
-export async function getOneRecipePage(client, sessionUserId, recipeId) {
+export async function getOneRecipePage(client, user, recipeId) {
   const recipeInfo  = await getRecipeInfo(client, recipeId);
 
   if (!recipeInfo) {
@@ -157,6 +157,8 @@ export async function getOneRecipePage(client, sessionUserId, recipeId) {
     ingredients: ingredients,
     instructions: instructions,
     tags: tags,
-    isOwner: !sessionUserId || sessionUserId === owner_id || sessionUserId === 1
+    isOwner: user !== null && (
+      user.user_id === owner_id || user.isAdmin
+    )
   }
 }

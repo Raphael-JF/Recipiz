@@ -23,16 +23,17 @@ fastify.register(rateLimit, {
     timeWindow: '1 minute'
 })
 
+
+
+fastify.decorateRequest('user', null)
+fastify.addHook('preHandler', resolveUser)
+
 // Enregistrer les routes
 registerGetRoutes(fastify)
 registerPostRoutes(fastify)
 registerPutRoutes(fastify)
 registerDeleteRoutes(fastify)
 registerUserRoutes(fastify)
-
-fastify.decorateRequest('user', null)
-fastify.addHook('preHandler', resolveUser)
-
 fastify.listen({ port: Number(process.env.RECIPIZ_BACKEND_PORT) }, err => {
     if (err) {
         fastify.log.error(err)

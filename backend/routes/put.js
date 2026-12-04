@@ -15,7 +15,7 @@ export default function registerPutRoutes(fastify) {
       SELECT owner_id FROM recipes WHERE recipe_id = $1
     `, [recipeId])).rows[0].owner_id;
     
-    if (recipeUserId === req.session.userId || req.session.userId == 1) {
+    if (recipeUserId === req.user.user_id || req.user.isAdmin) {
       await completeRecipeById(client, recipeId, recipe);
     }
     else {
