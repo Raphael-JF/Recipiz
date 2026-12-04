@@ -4,7 +4,7 @@
   options.services.recipiz = {
     enable = lib.mkEnableOption "Recipiz";
 
-    frontendport = lib.mkOption {
+    frontendPort = lib.mkOption {
       type = lib.types.port;
       description = "Internal frontend port";
     };
