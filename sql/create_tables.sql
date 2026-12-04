@@ -5,13 +5,11 @@ CREATE TABLE IF NOT EXISTS users (
     user_id SERIAL PRIMARY KEY,
     username TEXT NOT NULL,
     password_hash TEXT,
-    ldap_uuid TEXT UNIQUE
+    ldap_uuid TEXT
 );
 
--- Preserve existing user IDs and ownership; never auto-link legacy usernames.
-ALTER TABLE users ADD COLUMN IF NOT EXISTS ldap_uuid TEXT;
-ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
-CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_uuid_idx ON users (ldap_uuid);
+CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_uuid_idx
+ON users (ldap_uuid);
 
 CREATE TABLE IF NOT EXISTS recipes (
     recipe_id SERIAL PRIMARY KEY,

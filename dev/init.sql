@@ -7,4 +7,4 @@ DROP TABLE IF EXISTS recipe_tags         CASCADE;
 DROP TABLE IF EXISTS recipes             CASCADE; 
 DROP TABLE IF EXISTS users               CASCADE;
 DROP TABLE IF EXISTS tags                CASCADE; 
-\ir create_tables.sql
+\ir ../sql/create_tables.sql

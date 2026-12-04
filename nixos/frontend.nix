@@ -2,74 +2,33 @@
 
 let
   cfg = config.services.recipiz;
-  frontendDir = "${cfg.packageDirectory}/frontend";
-  frontendSrc = ../frontend;
+
+  package = pkgs.callPackage ../frontend/package.nix {
+    authLoginUrl = cfg.auth.loginUrl;
+    authLogoutUrl = cfg.auth.logoutUrl;
+    authMeUrl = cfg.auth.meUrl;
+  };
 in
 {
-  systemd.services.recipiz-frontend-build = {
-    description = "Build Recipiz frontend";
-
-    wantedBy = [ "multi-user.target" ];
-    before = [ "recipiz-backend.service" ];
-    wants = [ "network-online.target" ];
-    after = [ "network-online.target" ];
-
-    restartTriggers = [ frontendSrc ];
-
-    serviceConfig = {
-      Type = "oneshot";
-      User = "recipiz";
-      Group = "nginx";
-      RemainAfterExit = true;
-
-      Environment = [
-        "HOME=/var/lib/recipiz"
-        "PATH=${lib.makeBinPath [ pkgs.nodejs pkgs.bash pkgs.coreutils ]}"
+  config = lib.mkIf cfg.enable {
+    services.nginx.virtualHosts."recipiz-internal" = {
+      listen = [
+        {
+          addr = "127.0.0.1";
+          port = cfg.frontendPort;
+        }
       ];
-    };
 
-    script = ''
-      stamp=${frontendDir}/.installed-from
+      root = "${package}";
 
-      if [ -f "$stamp" ] && [ "$(cat "$stamp")" = "${frontendSrc}" ]; then
-        echo "Frontend already installed from ${frontendSrc}, skipping"
-        exit 0
-      fi
+      locations."/" = {
+        tryFiles = "$uri $uri/ /index.html";
+      };
 
-      rm -rf ${frontendDir}
-      mkdir -p ${frontendDir}
-
-      tmp=$(mktemp -d)
-      trap 'rm -rf "$tmp"' EXIT
-
-      cp -r ${frontendSrc}/. "$tmp"/
-      chmod -R u+rwX "$tmp"
-
-      cd "$tmp"
-
-      ${pkgs.nodejs}/bin/npm install
-      ${pkgs.nodejs}/bin/npm run build
-
-      cp -r dist/. ${frontendDir}/
-
-      chmod -R u=rwX,g=rX,o= ${frontendDir}
-
-      echo "${frontendSrc}" > "$stamp"
-    '';
-  };
-
-  services.nginx.virtualHosts.${cfg.frontendUrl} = {
-    enableACME = true;
-    forceSSL = true;
-
-    root = frontendDir;
-
-    locations."/" = {
-      tryFiles = "$uri $uri/ /index.html";
-    };
-
-    locations."/api/" = {
-      proxyPass = "http://127.0.0.1:${toString cfg.backendPort}/";
+      locations."/api/" = {
+        proxyPass =
+          "http://127.0.0.1:${toString cfg.backendPort}/";
+      };
     };
   };
 }

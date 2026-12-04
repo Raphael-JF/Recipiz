@@ -1,41 +1,36 @@
 {
   description = "Recipiz";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  };
+  inputs.nixpkgs.url =
+    "github:NixOS/nixpkgs/nixos-unstable";
+
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
-
-      pkgs = import nixpkgs {
-        inherit system;
-      };
+      pkgs = import nixpkgs { inherit system; };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
         packages = with pkgs; [
-          nodejs
+          nodejs_24
           postgresql_18
           tmux
-          openssl
         ];
-
-        shellHook = builtins.readFile ./devShell.sh;
+        shellHook = ''
+  bash ./dev/devShell.sh
+'';
       };
 
-      nixosModules = {
-        Recipiz = {
-          imports = [
-            ./nixos/options.nix
-            ./nixos/backend.nix
-            ./nixos/frontend.nix
-            ./nixos/postgresql.nix
-            ./nixos/users.nix
-          ];
-        };
-
-        default = self.nixosModules.Recipiz;
+      nixosModules.Recipiz = {
+        imports = [
+          ./nixos/options.nix
+          ./nixos/backend.nix
+          ./nixos/frontend.nix
+          ./nixos/postgresql.nix
+          ./nixos/users.nix
+        ];
       };
+
+      nixosModules.default = self.nixosModules.Recipiz;
     };
 }

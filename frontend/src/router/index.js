@@ -1,11 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { auth, fetchUser } from '@/auth'
 import Recipes from '../views/Recipes.vue'
 import EditRecipe from '../views/EditRecipe.vue'
 import Recipe from '../views/Recipe.vue'
+import { auth, fetchUser, login } from '@/auth'
 // import Ingredient from '../views/Ingredient.vue'
-import Login from '@/views/Login.vue'
-import Register from '@/views/Register.vue'
 import NotFound from '@/views/NotFound.vue'
 
 const router = createRouter({
@@ -15,15 +13,6 @@ const router = createRouter({
       path: '/:pathMatch(.*)*',
       name: 'NotFound',
       component: NotFound
-    },
-    {
-      path: '/login',
-      name: 'Login',
-      component: Login
-    },
-    {
-      path : '/register',
-      component: Register
     },
     { 
       path: '/', 
@@ -69,19 +58,13 @@ const router = createRouter({
 
 
 router.beforeEach(async (to) => {
-  // Restaurer la session au premier accès
   if (!auth.loaded) {
     await fetchUser()
   }
 
-  // Vérifier si la route nécessite une connexion
   if (to.meta.requiresAuth && !auth.user_data) {
-    return {
-      name: 'Login',
-      query: {
-        redirect: to.meta.authRedirect ? to.meta.authRedirect(to) : to.fullPath
-      }
-    }
+    login()
+    return false
   }
 })
 

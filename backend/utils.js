@@ -37,4 +37,4 @@ export function dbTransaction(behaviour) {
 }
 
 
-export { resolveUser as requireAuth } from './auth/proxy.js'
+export { requireAuth } from './auth.js'

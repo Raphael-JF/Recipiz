@@ -1,6 +1,6 @@
-import { pool } from './db/pool.js'
-import * as creation from './db/creation.js'
-import { seedUsers } from '../dev/accounts.mjs'
+import { pool } from '../backend/db/pool.js'
+import * as creation from '../backend/db/creation.js'
+import users from './users.json' with { type: 'json' }
 
 const client = await pool.connect()
 
@@ -8,12 +8,22 @@ try {
   await client.query('BEGIN')
 
  
-  for (const { username, uuid } of seedUsers) {
-    await client.query('INSERT INTO users (username, ldap_uuid) VALUES ($1, $2)', [username, uuid])
+let ownerId
+
+for (const [username, user] of Object.entries(users)) {
+  const result = await client.query(`
+    INSERT INTO users (username, ldap_uuid)
+    VALUES ($1, $2)
+    RETURNING user_id
+  `, [username, user.uuid])
+
+  if (username === 'raph') {
+    ownerId = result.rows[0].user_id
   }
+}
 
 // ================= inserting =========================
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Spaghetti Carbonara', 
     description: "Un classique italien à base de pâtes, lardons et sauce à l'œuf.",
     ingredients: [
@@ -36,7 +46,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Chocolate Cake', 
     description: "Un gâteau moelleux au cacao, parfait pour les amateurs de chocolat.",
     ingredients: [
@@ -58,7 +68,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Avocado Toast', 
     description: "Un petit-déjeuner sain et gourmand à base d'avocat et de pain grillé.",
     ingredients: [
@@ -77,7 +87,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Margherita Pizza', 
     description: "Une pizza italienne traditionnelle avec sauce tomate, mozzarella et basilic.",
     ingredients: [
@@ -97,7 +107,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Greek Salad', 
     description: "Une salade fraîche et colorée avec tomates, concombres, oignon rouge et feta.",
     ingredients: [
@@ -117,7 +127,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Baba au rhum', 
     description: "Un dessert traditionnel alsacien imbibé de rhum.",
     ingredients: [
@@ -150,7 +160,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Beef Bourguignon', 
     description: "Un ragoût français riche en viande de bœuf mijotée dans du vin rouge.",
     ingredients: [
@@ -171,7 +181,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Tiramisu', 
     description: "Un dessert italien à base de mascarpone et de café expresso.",
     ingredients: [
@@ -193,7 +203,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Ratatouille', 
     description: "Un plat provençal à base de légumes mijotés dans une sauce tomate.",
     ingredients: [
@@ -214,7 +224,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Croque Monsieur', 
     description: "Un sandwich grillé au jambon et fromage, typique de la cuisine française.",
     ingredients: [
@@ -231,7 +241,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Paella', 
     description: "Un plat espagnol à base de riz, fruits de mer et safran.",
     ingredients: [
@@ -250,7 +260,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Quiche Lorraine', 
     description: "Une tarte salée française à base de lardons et crème.",
     ingredients: [
@@ -269,7 +279,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Moussaka', 
     description: "Un plat grec à base d'aubergines, viande hachée et sauce béchamel.",
     ingredients: [
@@ -288,7 +298,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Tajine', 
     description: "Un plat marocain mijoté à base d'agneau et fruits secs.",
     ingredients: [
@@ -308,7 +318,7 @@ await creation.insertCompleteRecipe(client, 2, {
     tags: []
   })
 
-await creation.insertCompleteRecipe(client, 2, {
+await creation.insertCompleteRecipe(client, ownerId, {
     title: 'Risotto', 
     description: "Un plat italien à base de riz crémeux et bouillon.",
     ingredients: [
@@ -331,9 +341,12 @@ await creation.insertCompleteRecipe(client, 2, {
 
 // ===================================================
   await client.query('COMMIT')
+  console.log('Test data inserted successfully')
+
 } catch (err) {
   await client.query('ROLLBACK')
   throw err
+
 } finally {
   client.release()
   await pool.end()
