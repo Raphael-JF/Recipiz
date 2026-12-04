@@ -77,7 +77,7 @@ export async function insertCompleteRecipe(client, sessionUserId, recipe) {
   let promise1 = bindRecipeIngredients(client, recipeId, ingredients) 
   let promise2 = bindRecipeInstructions(client, recipeId, instructions)
   let promise3 = bindRecipeTags(client, recipeId, tags)
-  await Promise.all([promise1, promise2])
+  await Promise.all([promise1, promise2, promise3])
 }
 
 export async function completeRecipeById(client, recipeId, recipe) {
