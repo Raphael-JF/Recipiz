@@ -63,14 +63,14 @@ export async function bindRecipeTags(client, recipeId, tags) {
   }
 }
 
-export async function insertCompleteRecipe(client, sessionUserId, recipe) {
+export async function insertCompleteRecipe(client, user_id, recipe) {
   const { title, description, ingredients, instructions, tags } = recipe
 
   const recipeId = (await client.query(
     `INSERT INTO recipes (title, description, owner_id)
       VALUES ($1, $2, $3)
      RETURNING recipe_id`,
-    [title, description, sessionUserId]
+    [title, description, user_id]
   )).rows[0].recipe_id
 
 

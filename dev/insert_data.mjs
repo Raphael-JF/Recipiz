@@ -340,6 +340,13 @@ await creation.insertCompleteRecipe(client, ownerId, {
 
 
 // ===================================================
+  await client.query('COMMIT')
+  console.log('Test data inserted successfully')
+
+} catch (err) {
+  await client.query('ROLLBACK')
+  throw err
+
 } finally {
   client.release()
   await pool.end()

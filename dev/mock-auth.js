@@ -1,6 +1,6 @@
-import users from './dev-users.json'
+import users from './users.json'
 
-function getUser(req) {
+export function getUser(req) {
   const username = (req.headers.cookie ?? '')
     .split(';')
     .map(cookie => cookie.trim())
@@ -16,7 +16,7 @@ function getUser(req) {
   }
 }
 
-function mockAuth() {
+export function mockAuth() {
   return {
     name: 'mock-auth',
 

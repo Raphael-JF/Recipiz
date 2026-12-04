@@ -149,7 +149,6 @@ export async function getOneRecipePage(client, user, recipeId) {
   const instructions = await getRecipeInstructions(client, recipeId);
   const ingredients = await getRecipeIngredients(pool, recipeId);
   const tags = await getRecipeTags(client, recipeId);
-  console.log("userID:", sessionUserId, "ownerID:", owner_id)
 
   return {
     title: title,

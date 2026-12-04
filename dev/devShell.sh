@@ -76,21 +76,29 @@ node "$root/dev/insert_data.mjs"
 tmux_dev new-session -d \
   -s recipiz \
   -n dev \
-  -c "$root/backend" \
+  -c "$root/backend"
+
+tmux_dev set-option -w -t recipiz:dev remain-on-exit on
+
+tmux_dev respawn-pane -k \
+  -t recipiz:dev.0 \
   "node --watch index.js"
 
 tmux_dev split-window -h \
-  -t recipiz:dev \
+  -t recipiz:dev.0 \
   -c "$root/frontend" \
-  "npm run dev -- --config ../dev/vite.config.mjs"tmux_dev split-window -v \
-  -t recipiz:dev \
+  "npm run dev -- --config ../dev/vite.config.mjs"
+
+tmux_dev split-window -v \
+  -t recipiz:dev.0 \
   "psql"
 
 tmux_dev split-window -v \
-  -t recipiz:dev \
+  -t recipiz:dev.2 \
   "tail -F '$work/postgres.log'"
 
 tmux_dev select-layout -t recipiz:dev tiled
+tmux_dev select-pane -t recipiz:dev.0
 
 echo
 echo "Recipiz ready: $RECIPIZ_FRONTEND_URL"
