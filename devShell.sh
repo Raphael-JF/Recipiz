@@ -1,179 +1,103 @@
-set -e
+set -euo pipefail
 
-# ─────────────────────────────────────
-# PostgreSQL environment
-# ─────────────────────────────────────
+root="$PWD"
+work="$(mktemp -d /tmp/recipiz-dev.XXXXXXXX)"
 
-export PGDATA="$PWD/.postgres"
+# PostgreSQL
+export PGDATA="$work/postgres"
+export PGHOST="$work"
 export PGPORT=5432
 export PGDATABASE=recipiz
-export PGHOST="$PGDATA"
 
-export SESSION_SECRET="$(openssl rand -base64 32)"
-export RECIPIZ_FRONTEND_URL='http://localhost:5173'
-export RECIPIZ_BACKEND_PORT=3000;
-      
-      
+# Recipiz
+export RECIPIZ_FRONTEND_URL="http://127.0.0.1:5173"
+export RECIPIZ_BACKEND_PORT=3000
 
+# Mock authentication
+export VITE_AUTH_LOGIN_URL="/_auth/login"
+export VITE_AUTH_LOGOUT_URL="/_auth/logout"
+export VITE_AUTH_ME_URL="/_auth/me"
 
-# ─────────────────────────────────────
-# PostgreSQL initialization
-# ─────────────────────────────────────
-
-if [ ! -f "$PGDATA/PG_VERSION" ]; then
-  echo "Initializing PostgreSQL..."
-
-  initdb \
-    --no-locale \
-    --encoding=UTF8 \
-    "$PGDATA"
-fi
-
-# Log all SQL queries
-cat >> "$PGDATA/postgresql.conf" <<EOF
-log_statement = 'all'
-log_min_duration_statement = 0
-EOF
-# ─────────────────────────────────────
-# PostgreSQL server
-# ─────────────────────────────────────
-
-if ! pg_ctl status -D "$PGDATA" >/dev/null 2>&1; then
-  echo "Starting PostgreSQL..."
-  pg_ctl \
-    -D "$PGDATA" \
-    -o "-p $PGPORT -k $PGHOST" \
-    -l "$PGDATA/postgres.log" \
-    -w \
-    start
-fi
-
-if ! pg_isready \
-    -h "$PGHOST" \
-    -p "$PGPORT" \
-    >/dev/null 2>&1; then
-
-  echo
-  echo "ERROR: PostgreSQL failed to start."
-  echo
-  echo "PostgreSQL log:"
-  echo "────────────────────────────────────────"
-
-  cat "$PGDATA/postgres.log"
-
-  echo "────────────────────────────────────────"
-  exit 1
-fi
-
-# ─────────────────────────────────────
-# Role
-# ─────────────────────────────────────
-
-if ! psql -U "$USER" -d postgres -tAc \
-    "SELECT 1 FROM pg_roles WHERE rolname = 'recipiz'" |
-    grep -q 1; then
-
-  echo "Creating role 'recipiz'..."
-  createuser -U "$USER" recipiz
-fi
-
-# ─────────────────────────────────────
-# Database
-# ─────────────────────────────────────
-
-if ! psql -U "$USER" -d postgres -tAc \
-    "SELECT 1 FROM pg_database WHERE datname = '$PGDATABASE'" |
-    grep -q 1; then
-
-  echo "Creating database '$PGDATABASE'..."
-  createdb -U "$USER" -O recipiz "$PGDATABASE"
-fi
-
-# ─────────────────────────────────────
-# Database schema
-# ─────────────────────────────────────
-
-echo "Initializing database '$PGDATABASE'..."
-
-psql \
-  -U recipiz \
-  -d "$PGDATABASE" \
-  -v ON_ERROR_STOP=1 \
-  -f "$PWD/sql/init_dev.sql"
-node "$PWD/backend/insert_data.js"
-
-export DATABASE_URL="postgresql://recipiz@/$PGDATABASE?host=$PGHOST&port=$PGPORT"
-
-echo
-echo "PostgreSQL ready on $PGHOST:$PGPORT"
-echo "Database:   $PGDATABASE"
-echo "User:       recipiz"
-echo
-
-# ─────────────────────────────────────
-# Cleanup
-# ─────────────────────────────────────
+# Isolated tmux server
+tmux_dev() {
+  tmux -S "$work/tmux.sock" "$@"
+}
 
 cleanup() {
-  echo
   echo "Stopping Recipiz..."
 
-  if tmux has-session -t recipiz 2>/dev/null; then
-    tmux kill-session -t recipiz
-  fi
+  tmux_dev kill-server 2>/dev/null || true
 
   if pg_ctl status -D "$PGDATA" >/dev/null 2>&1; then
     pg_ctl -D "$PGDATA" stop -m fast
   fi
-  pkill postgres || true
-  pkill psql || true
-  pkill postgresql || true
 
-  rm -rf "$PGDATA"
-
-  echo "Development database removed."
+  rm -rf "$work"
 }
 
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-# ─────────────────────────────────────
-# tmux
-# ─────────────────────────────────────
+# Install dependencies if missing
+for dir in backend frontend; do
+  if [ ! -d "$root/$dir/node_modules" ]; then
+    (cd "$root/$dir" && npm ci)
+  fi
+done
 
-if tmux has-session -t recipiz 2>/dev/null; then
-  echo "Attaching to existing Recipiz tmux session..."
-  tmux attach-session -t recipiz
-  exit
-fi
+# Initialize PostgreSQL
+initdb \
+  -D "$PGDATA" \
+  -U "$USER" \
+  --auth=trust \
+  --no-locale \
+  --encoding=UTF8
 
-tmux new-session -d \
+pg_ctl \
+  -D "$PGDATA" \
+  -o "-h '' -p $PGPORT -k $PGHOST -c log_statement=all" \
+  -l "$work/postgres.log" \
+  -w start
+
+# Database and role
+createuser -U "$USER" recipiz
+createdb -U "$USER" -O recipiz recipiz
+
+export PGUSER=recipiz
+
+# Initialize tables
+psql \
+  -v ON_ERROR_STOP=1 \
+  -f "$root/sql/init_dev.sql"
+
+# Insert test data
+node "$root/backend/insert_data.js"
+
+# Start tmux
+tmux_dev new-session -d \
   -s recipiz \
   -n dev \
-  "cd '$PWD/backend' && echo '=== BACKEND ===' &&  node --watch-path=. index.js "
+  -c "$root/backend" \
+  "node --watch index.js"
 
-tmux split-window -h \
+tmux_dev split-window -h \
   -t recipiz:dev \
-  "cd '$PWD/frontend' && echo '=== FRONTEND ===' &&  npm run dev"
+  -c "$root/frontend" \
+  "npm run dev"
 
-tmux split-window -v \
-  -t recipiz:dev.0 \
-  "echo '=== PSQL ===' && psql -U recipiz '$PGDATABASE'"
+tmux_dev split-window -v \
+  -t recipiz:dev \
+  "psql"
 
-tmux split-window -v \
-  -t recipiz:dev.1 \
-  "echo '=== POSTGRESQL LOG ===' && tail -F '$PGDATA/postgres.log'"
+tmux_dev split-window -v \
+  -t recipiz:dev \
+  "tail -F '$work/postgres.log'"
 
-tmux select-layout -t recipiz:dev tiled
-
-tmux select-pane -t recipiz:dev.0
+tmux_dev select-layout -t recipiz:dev tiled
 
 echo
-echo "Recipiz development environment"
-echo "  PostgreSQL: $PGHOST:$PGPORT"
-echo "  Database:   $PGDATABASE"
-echo "  Frontend:   ${RECIPIZ_FRONTEND_URL}"
-echo "  Backend:    http://localhost:${RECIPIZ_BACKEND_PORT}"
+echo "Recipiz ready: $RECIPIZ_FRONTEND_URL"
 echo
 
-tmux attach-session -t recipiz
-
+tmux_dev attach-session -t recipiz

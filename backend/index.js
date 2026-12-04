@@ -34,11 +34,15 @@ registerPostRoutes(fastify)
 registerPutRoutes(fastify)
 registerDeleteRoutes(fastify)
 registerUserRoutes(fastify)
-fastify.listen({ port: Number(process.env.RECIPIZ_BACKEND_PORT) }, err => {
-    if (err) {
-        fastify.log.error(err)
-        process.exit(1)
-    }
+
+fastify.listen({
+  host: '127.0.0.1',
+  port: Number(process.env.RECIPIZ_BACKEND_PORT)
+}, err => {
+  if (err) {
+    fastify.log.error(err)
+    process.exit(1)
+  }
 })
 
 

@@ -15,10 +15,10 @@
           nodejs_24
           postgresql_18
           tmux
-          openssl
         ];
-
-        shellHook = builtins.readFile ./devShell.sh;
+        shellHook = ''
+  bash ./devShell.sh
+'';
       };
 
       nixosModules.Recipiz = {
