@@ -4,9 +4,9 @@
   options.services.recipiz = {
     enable = lib.mkEnableOption "Recipiz";
 
-    packageDirectory = lib.mkOption {
-      type = lib.types.path;
-      description = "Working directory for the Recipiz backend.";
+    frontendport = lib.mkoption {
+      type = lib.types.port;
+      description = "Internal frontend port";
     };
 
     backendPort = lib.mkOption {

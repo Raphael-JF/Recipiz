@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { auth, fetchUser } from '@/auth'
 import Recipes from '../views/Recipes.vue'
 import EditRecipe from '../views/EditRecipe.vue'
 import Recipe from '../views/Recipe.vue'
