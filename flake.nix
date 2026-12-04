@@ -17,7 +17,7 @@
           tmux
         ];
         shellHook = ''
-  bash ./devShell.sh
+  bash ./dev/devShell.sh
 '';
       };
 

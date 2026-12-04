@@ -1,6 +1,6 @@
-import { pool } from './db/pool.js'
-import * as creation from './db/creation.js'
-import users from '../frontend/dev-users.json' with { type: 'json' }
+import { pool } from '../backend/db/pool.js'
+import * as creation from '../backend/db/creation.js'
+import users from './users.json' with { type: 'json' }
 
 const client = await pool.connect()
 

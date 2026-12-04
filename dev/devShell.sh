@@ -69,10 +69,9 @@ export PGUSER=recipiz
 # Initialize tables
 psql \
   -v ON_ERROR_STOP=1 \
-  -f "$root/sql/init_dev.sql"
+  -f "$root/dev/init.sql"
 
-# Insert test data
-node "$root/backend/insert_data.js"
+node "$root/dev/insert_data.mjs"
 
 # Start tmux
 tmux_dev new-session -d \
@@ -84,9 +83,7 @@ tmux_dev new-session -d \
 tmux_dev split-window -h \
   -t recipiz:dev \
   -c "$root/frontend" \
-  "npm run dev"
-
-tmux_dev split-window -v \
+  "npm run dev -- --config ../dev/vite.config.mjs"tmux_dev split-window -v \
   -t recipiz:dev \
   "psql"
 
