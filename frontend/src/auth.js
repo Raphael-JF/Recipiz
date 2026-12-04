@@ -6,6 +6,12 @@ export const auth = reactive({
   loaded: false
 })
 
+export const authEndpoints = {
+  login: import.meta.env.VITE_AUTH_LOGIN_URL,
+  logout: import.meta.env.VITE_AUTH_LOGOUT_URL,
+  me: import.meta.env.VITE_AUTH_ME_URL
+}
+
 export async function fetchUser() {
   try {
     const response = await api.get('/auth/me')

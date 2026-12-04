@@ -3,9 +3,13 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 CREATE TABLE IF NOT EXISTS users (
     user_id SERIAL PRIMARY KEY,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL
+    username TEXT NOT NULL,
+    password_hash TEXT,
+    ldap_uuid TEXT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_ldap_uuid_idx
+ON users (ldap_uuid);
 
 CREATE TABLE IF NOT EXISTS recipes (
     recipe_id SERIAL PRIMARY KEY,
