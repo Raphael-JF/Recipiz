@@ -18,5 +18,18 @@
       type = lib.types.str;
       description = "CORS origin allowed by the backend.";
     };
+    auth = {
+      loginUrl = lib.mkOption {
+        type = lib.types.str;
+      };
+
+      logoutUrl = lib.mkOption {
+        type = lib.types.str;
+      };
+
+      meUrl = lib.mkOption {
+        type = lib.types.str;
+      };
+    };
   };
 }

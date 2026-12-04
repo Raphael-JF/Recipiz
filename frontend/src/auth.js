@@ -12,16 +12,23 @@ export const authEndpoints = {
   me: import.meta.env.VITE_AUTH_ME_URL
 }
 
+export function login() {
+  window.location.assign(authEndpoints.login)
+}
+
+export function logout() {
+  window.location.assign(authEndpoints.logout)
+}
+
 export async function fetchUser() {
   try {
     const response = await api.get('/auth/me')
     auth.user_data = response.data
-  } catch(err) {
-    if (err.response?.status === 401) {
-      auth.user_data = null
-    }
-    else {
-      throw err
+  } catch (err) {
+    auth.user_data = null
+
+    if (err.response?.status !== 401) {
+      console.error('Unable to retrieve user', err)
     }
   } finally {
     auth.loaded = true

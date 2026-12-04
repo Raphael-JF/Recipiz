@@ -1,4 +1,3 @@
-
 <template>
   <nav class="navbar" @keydown.esc="closeMenus">
     <!-- Logo -->
@@ -57,10 +56,10 @@
           </div>
         </template>
 
-        <RouterLink v-else to="/login" class="login-button">
+        <button v-else class="login-button" @click="login">
           <LogIn :size="20" />
           Connexion
-        </RouterLink>
+        </button>
       </div>
     </div>
 
@@ -143,15 +142,14 @@
           </div>
         </template>
 
-        <RouterLink
+        <button
           v-else
-          to="/login"
           class="mobile-nav-button"
-          @click="closeMenus"
+          @click="login"
         >
           <LogIn :size="20" />
           Connexion
-        </RouterLink>
+        </button>      
       </div>
     </aside>
   </nav>
@@ -159,8 +157,7 @@
 
 <script>
 import { RouterLink } from 'vue-router'
-import { auth } from '@/auth'
-import api from '@/services/api'
+import { auth, login, logout } from '@/auth'
 import {
   BookOpen,
   UserRound,
@@ -257,15 +254,8 @@ export default {
       this.accountOpen = false
     },
 
-    async logout() {
-      try {
-        await api.get('/auth/logout')
-        this.auth.user_data = null
-        this.closeMenus()
-        await this.$router.push('/')
-      } catch (err) {
-      }
-    }
+    login,
+    logout,
   }
 }
 </script>
